@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta http-equiv="Referrer-Policy" content="no-referrer">
+<title>The Merchant's Table — Protected</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
+<style id="gate-style">
+  * { box-sizing: border-box; }
+  @media print { html, body { display: none !important; } }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    font-family: 'Prompt', 'Inter', system-ui, sans-serif;
+    background: radial-gradient(circle at 50% 30%, #f5ecdc 0%, #e7d8be 55%, #d3be9c 100%);
+    color: #342b22;
+  }
+  .gate-backdrop {
+    min-height: 100dvh;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .gate-card {
+    width: 100%;
+    max-width: 410px;
+    background: #faf5e9;
+    border: 1.5px solid #d7c5a5;
+    border-radius: 28px;
+    box-shadow: 0 24px 64px rgba(86, 61, 38, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    padding: 32px 26px;
+    text-align: center;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 54px;
+    height: 54px;
+    border-radius: 999px;
+    background: #713d31;
+    color: #f6df9b;
+    box-shadow: 0 5px 0 #4b2d27;
+    font-size: 24px;
+    margin-bottom: 16px;
+  }
+  .eyebrow {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.24em;
+    color: #9a693f;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  h1 {
+    margin: 0 0 8px;
+    font-family: 'Georgia', 'Times New Roman', serif;
+    font-size: 26px;
+    font-weight: 700;
+    color: #342b22;
+    letter-spacing: -0.02em;
+  }
+  p.sub {
+    margin: 0 0 20px;
+    font-size: 13px;
+    color: #6d5a49;
+    line-height: 1.55;
+  }
+  p.sub code {
+    background: #efe4ce;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #793d31;
+  }
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  input[type="password"] {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1.5px solid #dccbb0;
+    background: #fffaf0;
+    color: #342b22;
+    font-family: 'Inter', monospace;
+    font-size: 14px;
+    font-weight: 600;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  input[type="password"]:focus {
+    border-color: #a44e37;
+    box-shadow: 0 0 0 3px rgba(164, 78, 55, 0.16);
+  }
+  button.unlock-btn {
+    padding: 12px 16px;
+    border-radius: 14px;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    background: #a44e37;
+    color: #fff6e3;
+    border: none;
+    box-shadow: 0 5px 0 #713d31;
+    cursor: pointer;
+    transition: transform 0.12s ease, background-color 0.15s ease;
+  }
+  button.unlock-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: #8f422f;
+  }
+  button.unlock-btn:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: 0 2px 0 #713d31;
+  }
+  button.unlock-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+  .error-msg {
+    display: none;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #fee2e2;
+    border: 1px solid #f87171;
+    color: #991b1b;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .progress-wrap {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .progress-bar-bg {
+    width: 100%;
+    height: 9px;
+    border-radius: 999px;
+    background: rgba(113, 61, 49, 0.14);
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    width: 15%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #a44e37, #d49449);
+    transition: width 0.18s ease;
+  }
+  .status-text {
+    font-size: 12px;
+    font-weight: 600;
+    color: #793d31;
+  }
+</style>
+</head>
+<body>
+  <div class="gate-backdrop" id="gate-backdrop">
+    <div class="gate-card" id="gate-card">
+      <div class="badge">🔐</div>
+      <div class="eyebrow">Protected Table</div>
+      <h1>The Merchant's Table</h1>
+      <p class="sub">กรุณาใส่ Passkey เพื่อปลดล็อกเข้าเล่นเกม<br>หรือเปิดผ่านลิงก์ที่มี <code>?passkey=...</code></p>
+
+      <form id="unlock-form">
+        <input id="passkey-input" type="password" placeholder="Enter passkey..." autocomplete="off" spellcheck="false" required>
+        <button id="unlock-btn" class="unlock-btn" type="submit">ปลดล็อกเข้าเกม</button>
+      </form>
+
+      <div class="progress-wrap" id="progress-wrap">
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-fill"></div></div>
+        <div class="status-text" id="status-text">กำลังถอดรหัสชุดข้อมูลเกม...</div>
+      </div>
+
+      <div class="error-msg" id="error-msg"></div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  var SESSION_KEY = "__mt_pk_v1";
+  var cachedEncryptedBytes = null;
+
+  var form = document.getElementById("unlock-form");
+  var input = document.getElementById("passkey-input");
+  var btn = document.getElementById("unlock-btn");
+  var errorEl = document.getElementById("error-msg");
+  var progressWrap = document.getElementById("progress-wrap");
+  var progressFill = document.getElementById("progress-fill");
+  var statusText = document.getElementById("status-text");
+
+  function cleanPasskeyFromUrl() {
+    try {
+      var url = new URL(window.location.href);
+      var removed = false;
+      if (url.searchParams.has("passkey")) {
+        url.searchParams.delete("passkey");
+        removed = true;
+      }
+      if (url.searchParams.has("key")) {
+        url.searchParams.delete("key");
+        removed = true;
+      }
+      if (removed) {
+        var nextSearch = url.searchParams.toString();
+        var cleanUrl = url.pathname + (nextSearch ? "?" + nextSearch : "") + url.hash;
+        window.history.replaceState(null, "", cleanUrl);
+      }
+    } catch (_) {}
+  }
+
+  function hasMagicHeader(bytes) {
+    return (
+      bytes &&
+      bytes.byteLength > 52 &&
+      bytes[0] === 0x4d &&
+      bytes[1] === 0x54 &&
+      bytes[2] === 0x50 &&
+      bytes[3] === 0x31
+    );
+  }
+
+  async function loadEncryptedBundle() {
+    if (cachedEncryptedBytes) return cachedEncryptedBytes;
+    var candidates = ["/app.enc", "./app.enc", "app.enc"];
+    for (var i = 0; i < candidates.length; i++) {
+      try {
+        var res = await fetch(candidates[i], { cache: "no-store" });
+        if (!res.ok) continue;
+        var buf = new Uint8Array(await res.arrayBuffer());
+        if (hasMagicHeader(buf)) {
+          cachedEncryptedBytes = buf;
+          return buf;
+        }
+      } catch (_) {}
+    }
+    throw new Error("ไม่พบไฟล์ชุดข้อมูลเกมที่เข้ารหัส (app.enc)");
+  }
+
+  async function decryptBundle(bytes, passkey) {
+    var view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    var iterations = view.getUint32(4, false);
+    var salt = bytes.slice(8, 24);
+    var iv = bytes.slice(24, 36);
+    var ciphertext = bytes.slice(36);
+
+    var enc = new TextEncoder();
+    var baseKey = await crypto.subtle.importKey(
+      "raw",
+      enc.encode(passkey),
+      "PBKDF2",
+      false,
+      ["deriveKey"]
+    );
+    var aesKey = await crypto.subtle.deriveKey(
+      {
+        name: "PBKDF2",
+        salt: salt,
+        iterations: iterations,
+        hash: "SHA-256",
+      },
+      baseKey,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["decrypt"]
+    );
+
+    try {
+      var plainBuf = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: iv },
+        aesKey,
+        ciphertext
+      );
+      return JSON.parse(new TextDecoder().decode(plainBuf));
+    } catch (_) {
+      var authErr = new Error("รหัส Passkey ไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง");
+      authErr.isAuthError = true;
+      throw authErr;
+    }
+  }
+
+  async function mountApplication(payload) {
+    if (payload.title) {
+      document.title = payload.title;
+    }
+
+    var cssList = Array.isArray(payload.css) ? payload.css : [];
+    for (var i = 0; i < cssList.length; i++) {
+      var styleEl = document.createElement("style");
+      styleEl.setAttribute("data-decrypted-css", String(i));
+      styleEl.textContent = cssList[i];
+      document.head.appendChild(styleEl);
+    }
+
+    var gateBackdrop = document.getElementById("gate-backdrop");
+    if (gateBackdrop && gateBackdrop.parentNode) {
+      gateBackdrop.parentNode.removeChild(gateBackdrop);
+    }
+    var gateStyle = document.getElementById("gate-style");
+    if (gateStyle && gateStyle.parentNode) {
+      gateStyle.parentNode.removeChild(gateStyle);
+    }
+
+    var rootEl = document.getElementById("root");
+    if (!rootEl) {
+      rootEl = document.createElement("div");
+      rootEl.id = "root";
+      document.body.appendChild(rootEl);
+    }
+
+    var jsList = Array.isArray(payload.js) ? payload.js : [];
+    for (var j = 0; j < jsList.length; j++) {
+      await new Promise(function (resolve, reject) {
+        var blob = new Blob([jsList[j]], { type: "text/javascript" });
+        var blobUrl = URL.createObjectURL(blob);
+        var scriptEl = document.createElement("script");
+        scriptEl.type = "module";
+        scriptEl.src = blobUrl;
+        scriptEl.onload = function () {
+          URL.revokeObjectURL(blobUrl);
+          resolve();
+        };
+        scriptEl.onerror = function (err) {
+          URL.revokeObjectURL(blobUrl);
+          reject(err || new Error("ไม่สามารถโหลดสคริปต์ของเกมได้"));
+        };
+        document.head.appendChild(scriptEl);
+      });
+    }
+  }
+
+  async function unlock(rawPasskey) {
+    var passkey = (rawPasskey || "").trim();
+    if (!passkey) return;
+
+    errorEl.style.display = "none";
+    btn.disabled = true;
+    form.style.display = "none";
+    progressWrap.style.display = "flex";
+    progressFill.style.width = "30%";
+    statusText.textContent = "กำลังโหลดชุดข้อมูลที่เข้ารหัส...";
+
+    try {
+      var encryptedBytes = await loadEncryptedBundle();
+      progressFill.style.width = "68%";
+      statusText.textContent = "กำลังตรวจสอบ Passkey และถอดรหัส AES-256-GCM...";
+
+      var payload = await decryptBundle(encryptedBytes, passkey);
+      try {
+        sessionStorage.setItem(SESSION_KEY, btoa(encodeURIComponent(passkey)));
+      } catch (_) {}
+
+      cleanPasskeyFromUrl();
+      progressFill.style.width = "100%";
+      statusText.textContent = "กำลังเปิดกระดานเกม...";
+      await mountApplication(payload);
+    } catch (err) {
+      if (err && err.isAuthError) {
+        try { sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
+      }
+      progressWrap.style.display = "none";
+      form.style.display = "flex";
+      btn.disabled = false;
+      errorEl.textContent = (err && err.message) ? err.message : "ไม่สามารถปลดล็อกเข้าเกมได้";
+      errorEl.style.display = "block";
+      input.focus();
+      input.select();
+    }
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    unlock(input.value);
+  });
+
+  var params = new URLSearchParams(window.location.search);
+  var urlPasskey = (params.get("passkey") || params.get("key") || "").trim();
+  if (urlPasskey) {
+    cleanPasskeyFromUrl();
+    unlock(urlPasskey);
+    return;
+  }
+
+  var savedPasskey = "";
+  try {
+    var encoded = sessionStorage.getItem(SESSION_KEY) || "";
+    if (encoded) savedPasskey = decodeURIComponent(atob(encoded));
+  } catch (_) {}
+
+  if (savedPasskey) {
+    unlock(savedPasskey);
+  } else {
+    loadEncryptedBundle().catch(function () {});
+    input.focus();
+  }
+})();
+</script>
+</body>
+</html>
