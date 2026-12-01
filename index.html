@@ -235,7 +235,7 @@
 
   async function loadEncryptedBundle() {
     if (cachedEncryptedBytes) return cachedEncryptedBytes;
-    var candidates = ["/app.enc", "./app.enc", "app.enc"];
+    var candidates = ["./app.enc", "/app.enc", "app.enc"];
     for (var i = 0; i < candidates.length; i++) {
       try {
         var res = await fetch(candidates[i], { cache: "no-store" });
