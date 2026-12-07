@@ -171,7 +171,7 @@
   <div class="gate-backdrop" id="gate-backdrop">
     <div class="gate-card" id="gate-card">
       <div class="badge">🔐</div>
-      <div class="eyebrow">Protected Table · v2.1.0</div>
+      <div class="eyebrow">Protected Table · v2.2.0</div>
       <h1>The Merchant's Table</h1>
       <p class="sub">กรุณาใส่ Passkey เพื่อปลดล็อกเข้าเล่นเกม<br>หรือเปิดผ่านลิงก์ที่มี <code>?passkey=...</code></p>
 
@@ -233,21 +233,33 @@
     );
   }
 
-  async function loadEncryptedBundle() {
-    if (cachedEncryptedBytes) return cachedEncryptedBytes;
-    var candidates = ["./app.enc", "/app.enc", "app.enc"];
+  async function fetchMagicFile(fileName) {
+    var candidates = ["./" + fileName, "/" + fileName, fileName];
     for (var i = 0; i < candidates.length; i++) {
       try {
         var res = await fetch(candidates[i], { cache: "no-store" });
         if (!res.ok) continue;
         var buf = new Uint8Array(await res.arrayBuffer());
-        if (hasMagicHeader(buf)) {
-          cachedEncryptedBytes = buf;
-          return buf;
-        }
+        if (hasMagicHeader(buf)) return buf;
       } catch (_) {}
     }
-    throw new Error("ไม่พบไฟล์ชุดข้อมูลเกมที่เข้ารหัส (app.enc)");
+    throw new Error("ไม่พบไฟล์ชุดข้อมูลเกมที่เข้ารหัส (" + fileName + ")");
+  }
+
+  async function loadEncryptedBundle() {
+    if (cachedEncryptedBytes) return cachedEncryptedBytes;
+    cachedEncryptedBytes = await fetchMagicFile("app.enc");
+    return cachedEncryptedBytes;
+  }
+
+  var cachedAesKey = null;
+  var cachedSaltHex = "";
+  var cachedPasskey = "";
+
+  function toHex(u8) {
+    var s = "";
+    for (var i = 0; i < u8.length; i++) s += u8[i].toString(16).padStart(2, "0");
+    return s;
   }
 
   async function decryptBundle(bytes, passkey) {
@@ -256,27 +268,34 @@
     var salt = bytes.slice(8, 24);
     var iv = bytes.slice(24, 36);
     var ciphertext = bytes.slice(36);
+    var saltHex = toHex(salt);
 
-    var enc = new TextEncoder();
-    var baseKey = await crypto.subtle.importKey(
-      "raw",
-      enc.encode(passkey),
-      "PBKDF2",
-      false,
-      ["deriveKey"]
-    );
-    var aesKey = await crypto.subtle.deriveKey(
-      {
-        name: "PBKDF2",
-        salt: salt,
-        iterations: iterations,
-        hash: "SHA-256",
-      },
-      baseKey,
-      { name: "AES-GCM", length: 256 },
-      false,
-      ["decrypt"]
-    );
+    var aesKey = cachedAesKey;
+    if (!aesKey || saltHex !== cachedSaltHex || passkey !== cachedPasskey) {
+      var enc = new TextEncoder();
+      var baseKey = await crypto.subtle.importKey(
+        "raw",
+        enc.encode(passkey),
+        "PBKDF2",
+        false,
+        ["deriveKey"]
+      );
+      aesKey = await crypto.subtle.deriveKey(
+        {
+          name: "PBKDF2",
+          salt: salt,
+          iterations: iterations,
+          hash: "SHA-256",
+        },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["decrypt"]
+      );
+      cachedAesKey = aesKey;
+      cachedSaltHex = saltHex;
+      cachedPasskey = passkey;
+    }
 
     try {
       var plainBuf = await crypto.subtle.decrypt(
@@ -291,6 +310,47 @@
       throw authErr;
     }
   }
+
+  async function runJsList(jsList) {
+    for (var j = 0; j < jsList.length; j++) {
+      await new Promise(function (resolve, reject) {
+        var blob = new Blob([jsList[j]], { type: "text/javascript" });
+        var blobUrl = URL.createObjectURL(blob);
+        var scriptEl = document.createElement("script");
+        scriptEl.type = "module";
+        scriptEl.src = blobUrl;
+        scriptEl.onload = function () {
+          URL.revokeObjectURL(blobUrl);
+          resolve();
+        };
+        scriptEl.onerror = function (err) {
+          URL.revokeObjectURL(blobUrl);
+          reject(err || new Error("ไม่สามารถโหลดสคริปต์ของเกมได้"));
+        };
+        document.head.appendChild(scriptEl);
+      });
+    }
+  }
+
+  var loading3DPromise = null;
+  window.__mtLoadEncrypted3D = function () {
+    if (window.__mt3DRuntime) return Promise.resolve(window.__mt3DRuntime);
+    if (!loading3DPromise) {
+      loading3DPromise = (async function () {
+        var enc3D = await fetchMagicFile("3d.enc");
+        var payload3D = await decryptBundle(enc3D, cachedPasskey);
+        await runJsList(Array.isArray(payload3D.js) ? payload3D.js : []);
+        if (!window.__mt3DRuntime) {
+          throw new Error("3D runtime failed to initialize");
+        }
+        return window.__mt3DRuntime;
+      })().catch(function (err) {
+        loading3DPromise = null;
+        throw err;
+      });
+    }
+    return loading3DPromise;
+  };
 
   async function mountApplication(payload) {
     if (payload.title) {
@@ -321,25 +381,7 @@
       document.body.appendChild(rootEl);
     }
 
-    var jsList = Array.isArray(payload.js) ? payload.js : [];
-    for (var j = 0; j < jsList.length; j++) {
-      await new Promise(function (resolve, reject) {
-        var blob = new Blob([jsList[j]], { type: "text/javascript" });
-        var blobUrl = URL.createObjectURL(blob);
-        var scriptEl = document.createElement("script");
-        scriptEl.type = "module";
-        scriptEl.src = blobUrl;
-        scriptEl.onload = function () {
-          URL.revokeObjectURL(blobUrl);
-          resolve();
-        };
-        scriptEl.onerror = function (err) {
-          URL.revokeObjectURL(blobUrl);
-          reject(err || new Error("ไม่สามารถโหลดสคริปต์ของเกมได้"));
-        };
-        document.head.appendChild(scriptEl);
-      });
-    }
+    await runJsList(Array.isArray(payload.js) ? payload.js : []);
   }
 
   async function unlock(rawPasskey) {
